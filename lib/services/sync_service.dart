@@ -1,7 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
 import 'package:flutter/foundation.dart';
-// import 'dart:convert'; // Will be needed for real API implementation
-// import 'package:http/http.dart' as http; // Will be needed for real API implementation
 import '../models/submission.dart';
 import '../models/diagnosis_result.dart';
 import '../models/treatment_step.dart';
@@ -211,8 +211,51 @@ class SyncService {
     try {
       // Mock response for development
       await Future.delayed(const Duration(seconds: 1));
+      
+      bool rainWarning = false;
+      String? weatherCondition;
+      
+      try {
+        // 1. Get approximate location by IP
+        final ipResponse = await http.get(Uri.parse('http://ip-api.com/json/'));
+        if (ipResponse.statusCode == 200) {
+          final ipData = json.decode(ipResponse.body);
+          final lat = ipData['lat'];
+          final lon = ipData['lon'];
+          
+          // 2. Get current weather from Open-Meteo
+          final weatherResponse = await http.get(Uri.parse(
+              'https://api.open-meteo.com/v1/forecast?latitude=$lat&longitude=$lon&current_weather=true'));
+              
+          if (weatherResponse.statusCode == 200) {
+            final weatherData = json.decode(weatherResponse.body);
+            final currentWeather = weatherData['current_weather'];
+            final weatherCode = currentWeather['weathercode']; // WMO code
+            
+            // WMO Weather interpretation codes
+            // Rain: 51-67, 80-82. Thunderstorm: 95-99
+            if ((weatherCode >= 51 && weatherCode <= 67) || 
+                (weatherCode >= 80 && weatherCode <= 82) || 
+                (weatherCode >= 95 && weatherCode <= 99)) {
+              rainWarning = true;
+              weatherCondition = 'Rain or thunderstorms expected recently or currently';
+            } else {
+              rainWarning = false;
+              // Provide some clear weather text just so it's not null, or leave null for default
+              weatherCondition = 'Clear weather detected, safe to apply treatments.';
+            }
+          }
+        }
+      } catch (e) {
+        if (kDebugMode) {
+          print('Weather API error: $e');
+        }
+        // Fallback to safe default
+        rainWarning = false;
+        weatherCondition = null;
+      }
 
-      // Return mock treatment data
+      // Return mock treatment data enhanced with actual weather
       return Treatment(
         diseaseId: diseaseId,
         diseaseName: 'Late Blight',
@@ -221,7 +264,7 @@ class SyncService {
             stepNumber: 1,
             title: 'Remove Infected Leaves',
             description:
-                'Carefully remove and destroy all infected plant parts to prevent spread',
+                'Carefully remove and destroy all infected plant parts to prevent spread.',
             type: TreatmentType.organic,
             safetyLevel: SafetyLevel.safe,
             timing: 'Immediately',
@@ -231,7 +274,7 @@ class SyncService {
             stepNumber: 2,
             title: 'Apply Copper-Based Fungicide',
             description:
-                'Spray copper-based organic fungicide on affected plants',
+                'Spray copper-based organic fungicide on affected plants. Ensure full coverage.',
             type: TreatmentType.organic,
             safetyLevel: SafetyLevel.caution,
             dosage: '50ml per liter of water',
@@ -244,20 +287,31 @@ class SyncService {
           TreatmentStep(
             stepNumber: 1,
             title: 'Apply Mancozeb Fungicide',
-            description: 'Use Mancozeb fungicide as directed',
+            description: 'Use Mancozeb fungicide as directed on the label.',
             type: TreatmentType.chemical,
             safetyLevel: SafetyLevel.warning,
             dosage: '2g per liter of water',
             timing: 'Every 5-7 days',
-            safetyWarnings: ['Toxic if ingested', 'Avoid contact with skin'],
-            ppeRequired: ['Gloves', 'Mask', 'Protective clothing'],
+            safetyWarnings: ['Toxic if ingested', 'Avoid contact with skin and eyes', 'Keep away from water sources'],
+            ppeRequired: ['Gloves', 'Mask', 'Protective clothing', 'Goggles'],
             weatherDependent: true,
           ),
+          TreatmentStep(
+            stepNumber: 2,
+            title: 'Isolate Area',
+            description: 'Prevent humans and animals from entering the treated area for 48 hours.',
+            type: TreatmentType.chemical,
+            safetyLevel: SafetyLevel.danger,
+            timing: 'Post-application',
+            safetyWarnings: ['Highly restricted area'],
+            ppeRequired: [],
+            weatherDependent: false,
+          )
         ],
         generalAdvice:
-            'Ensure good air circulation and avoid overhead watering',
-        rainWarning: true,
-        weatherCondition: 'Rain expected in 24 hours',
+            'Ensure good air circulation and avoid overhead watering to reduce humidity.',
+        rainWarning: rainWarning,
+        weatherCondition: weatherCondition,
       );
 
       /* Real implementation:

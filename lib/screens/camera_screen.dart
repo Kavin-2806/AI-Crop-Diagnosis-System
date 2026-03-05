@@ -7,6 +7,7 @@ import '../models/submission.dart';
 import '../providers/submission_provider.dart';
 import '../providers/connectivity_provider.dart';
 import '../l10n/app_localizations.dart';
+import '../utils/constants.dart';
 
 class CameraScreen extends StatefulWidget {
   /// When true, this screen is used as a tab inside [MainNavigation].
@@ -111,8 +112,16 @@ class _CameraScreenState extends State<CameraScreen> {
           ),
         );
 
-        // Navigate back (only when opened as a route, not when embedded as a tab)
-        _maybePop();
+        // Navigate to the results screen with the submission ID
+        Future.delayed(const Duration(seconds: 1), () {
+          if (mounted) {
+            Navigator.pushReplacementNamed(
+              context,
+              AppConstants.routeResults,
+              arguments: submission.id,
+            );
+          }
+        });
       }
     } catch (e) {
       if (mounted) {

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_tts/flutter_tts.dart';
 
 import 'preferences_service.dart';
@@ -22,35 +23,53 @@ class SpeechService {
   bool get isSpeaking => _isSpeaking;
 
   Future<void> init() async {
-    await _tts.setVolume(1.0);
-    await _tts.setSpeechRate(0.5);
-    await _tts.setPitch(1.0);
+    try {
+      await _tts.setVolume(1.0);
+      await _tts.setSpeechRate(0.5);
+      await _tts.setPitch(1.0);
 
-    // Default language (will be overridden per speak())
-    await _tts.setLanguage(_languageCodes['en']!);
+      // Default language (will be overridden per speak())
+      await _tts.setLanguage(_languageCodes['en']!);
 
-    _tts.setStartHandler(() {
-      _isSpeaking = true;
-    });
+      _tts.setStartHandler(() {
+        _isSpeaking = true;
+      });
 
-    _tts.setCompletionHandler(() {
-      _isSpeaking = false;
-    });
+      _tts.setCompletionHandler(() {
+        _isSpeaking = false;
+      });
 
-    _tts.setErrorHandler((msg) {
-      _isSpeaking = false;
-    });
+      _tts.setErrorHandler((msg) {
+        _isSpeaking = false;
+      });
+    } catch (e) {
+      if (kDebugMode) {
+        print('TTS init error (likely web platform): $e');
+      }
+    }
   }
 
   Future<void> speak(String text, String languageCode) async {
     if (!isEnabled) return;
-    final locale = _languageCodes[languageCode] ?? _languageCodes['en']!;
-    await _tts.setLanguage(locale);
-    await _tts.speak(text);
+    try {
+      final locale = _languageCodes[languageCode] ?? _languageCodes['en']!;
+      await _tts.setLanguage(locale);
+      await _tts.speak(text);
+    } catch (e) {
+      if (kDebugMode) {
+        print('TTS speak error (likely web platform): $e');
+      }
+    }
   }
 
   Future<void> stop() async {
-    await _tts.stop();
-    _isSpeaking = false;
+    try {
+      await _tts.stop();
+      _isSpeaking = false;
+    } catch (e) {
+      if (kDebugMode) {
+        print('TTS stop error: $e');
+      }
+    }
   }
 }

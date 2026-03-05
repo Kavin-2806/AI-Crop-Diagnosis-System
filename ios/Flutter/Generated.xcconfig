@@ -1,6 +1,6 @@
 // This is a generated file; do not edit or check into version control.
-FLUTTER_ROOT=D:\flutter\flutter
-FLUTTER_APPLICATION_PATH=C:\Users\TARUN\.gemini\antigravity\scratch\crop_disease_app
+FLUTTER_ROOT=C:\flutter
+FLUTTER_APPLICATION_PATH=C:\Users\kavin\OneDrive\Desktop\farm\AI-Crop-Diagnosis-System
 COCOAPODS_PARALLEL_CODE_SIGN=true
 FLUTTER_TARGET=lib\main.dart
 FLUTTER_BUILD_DIR=build

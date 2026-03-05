@@ -6,6 +6,7 @@ import '../models/submission.dart';
 import '../providers/submission_provider.dart';
 import '../providers/connectivity_provider.dart';
 import '../l10n/app_localizations.dart';
+import '../utils/constants.dart';
 
 class GalleryScreen extends StatefulWidget {
   const GalleryScreen({super.key});
@@ -103,8 +104,16 @@ class _GalleryScreenState extends State<GalleryScreen> {
           ),
         );
 
-        // Navigate back
-        Navigator.pop(context);
+        // Navigate to the results screen with the submission ID
+        Future.delayed(const Duration(seconds: 1), () {
+          if (mounted) {
+            Navigator.pushReplacementNamed(
+              context,
+              AppConstants.routeResults,
+              arguments: submission.id,
+            );
+          }
+        });
       }
     } catch (e) {
       if (mounted) {

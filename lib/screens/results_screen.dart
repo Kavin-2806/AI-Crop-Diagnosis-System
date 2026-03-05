@@ -282,7 +282,10 @@ class _ResultsScreenState extends State<ResultsScreen> {
                 Navigator.pushNamed(
                   context,
                   AppConstants.routeTreatment,
-                  arguments: result.id,
+                  arguments: {
+                    'diseaseId': result.id,
+                    'severity': result.severity,
+                  },
                 );
               },
               icon: const Icon(Icons.medical_services, size: 28),

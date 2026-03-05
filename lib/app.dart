@@ -78,9 +78,14 @@ class CropDiseaseApp extends StatelessWidget {
               builder: (context) => ResultsScreen(submissionId: submissionId),
             );
           case AppConstants.routeTreatment:
-            final diseaseId = settings.arguments as String;
+            final args = settings.arguments as Map<String, dynamic>;
+            final diseaseId = args['diseaseId'] as String;
+            final severity = args['severity']; // Should be DiseaseSeverity
             return MaterialPageRoute(
-              builder: (context) => TreatmentScreen(diseaseId: diseaseId),
+              builder: (context) => TreatmentScreen(
+                diseaseId: diseaseId,
+                severity: severity,
+              ),
             );
           default:
             return null;

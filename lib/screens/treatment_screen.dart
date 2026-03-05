@@ -6,11 +6,13 @@ import '../providers/language_provider.dart';
 import '../widgets/voice_button.dart';
 import '../utils/constants.dart';
 import '../l10n/app_localizations.dart';
+import '../models/diagnosis_result.dart'; // Add for DiseaseSeverity
 
 class TreatmentScreen extends StatefulWidget {
   final String diseaseId;
+  final DiseaseSeverity? severity;
 
-  const TreatmentScreen({super.key, required this.diseaseId});
+  const TreatmentScreen({super.key, required this.diseaseId, this.severity});
 
   @override
   State<TreatmentScreen> createState() => _TreatmentScreenState();
@@ -165,6 +167,27 @@ class _TreatmentScreenState extends State<TreatmentScreen> {
                     textAlign: TextAlign.center,
                   ),
                 ],
+                if (widget.severity != null && widget.severity != DiseaseSeverity.unknown) ...[
+                  const SizedBox(height: 16),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: _getSeverityColor(widget.severity!),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Text(
+                      'Severity: ${widget.severity!.name.toUpperCase()}',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -293,14 +316,21 @@ class _TreatmentScreenState extends State<TreatmentScreen> {
 
   Widget _buildStepCard(TreatmentStep step, LanguageProvider languageProvider,
       AppLocalizations l10n) {
+    // If severity is high and safety level is caution/warning/danger, highlight the step
+    final bool isHighPriority = widget.severity == DiseaseSeverity.high && 
+        (step.safetyLevel == SafetyLevel.caution || 
+         step.safetyLevel == SafetyLevel.warning || 
+         step.safetyLevel == SafetyLevel.danger);
+
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
-      elevation: 3,
+      elevation: isHighPriority ? 8 : 3,
+      shadowColor: isHighPriority ? Colors.red.withOpacity(0.5) : null,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
         side: BorderSide(
-          color: _getSafetyColor(step.safetyLevel),
-          width: 2,
+          color: isHighPriority ? Colors.red : _getSafetyColor(step.safetyLevel),
+          width: isHighPriority ? 3 : 2,
         ),
       ),
       child: Padding(
@@ -537,5 +567,18 @@ class _TreatmentScreenState extends State<TreatmentScreen> {
         ppe.toLowerCase().contains('suit')) return '🥼';
     if (ppe.toLowerCase().contains('boot')) return '🥾';
     return '🛡️';
+  }
+
+  Color _getSeverityColor(DiseaseSeverity severity) {
+    switch (severity) {
+      case DiseaseSeverity.low:
+        return Colors.green;
+      case DiseaseSeverity.medium:
+        return Colors.orange;
+      case DiseaseSeverity.high:
+        return Colors.red;
+      case DiseaseSeverity.unknown:
+        return Colors.grey;
+    }
   }
 }
